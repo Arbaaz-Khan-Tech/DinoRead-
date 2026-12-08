@@ -1,0 +1,34 @@
+[Desktop Entry]
+Type=Application
+Name=DinoReads
+GenericName=Translator
+Comment=Translate text in any window, side by side
+Exec=dinoreads %F
+Icon=dinoreads
+Terminal=false
+Categories=Office;Utility;Education;Languages;
+Keywords=translate;translation;language;ocr;dictionary;reader;pdf;
+MimeType=application/pdf;text/plain;text/html;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.oasis.opendocument.text;application/x-subrip;
+StartupNotify=true
+StartupWMClass=dinoreads
+Actions=selection;ocr;cursor;split;library;
+
+[Desktop Action selection]
+Name=Translate selected text
+Exec=dinoreads --selection
+
+[Desktop Action ocr]
+Name=Translate a screen area (OCR)
+Exec=dinoreads --ocr
+
+[Desktop Action cursor]
+Name=Translate the line under the mouse
+Exec=dinoreads --cursor
+
+[Desktop Action split]
+Name=Split screen translation
+Exec=dinoreads --split
+
+[Desktop Action library]
+Name=Library
+Exec=dinoreads --library
