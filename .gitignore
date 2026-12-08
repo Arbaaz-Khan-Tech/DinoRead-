@@ -1,0 +1,15 @@
+# Rust build output
+/target/
+**/*.rs.bk
+*.pdb
+
+# editors / OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+
+# local test files
+/*.log
+/test-output/
