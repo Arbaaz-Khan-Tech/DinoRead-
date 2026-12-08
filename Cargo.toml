@@ -1,0 +1,24 @@
+[package]
+name = "dinoreads"
+version = "0.1.0"
+edition = "2021"
+description = "DinoReads: side-by-side translation for any window on Linux (selection popup, OCR, split screen, document reader, highlights and vocabulary)"
+license = "MIT"
+readme = "README.md"
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.11", features = ["v4_6"] }
+gdk4-x11 = "0.11"
+x11rb = "0.14"
+ureq = "2.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+async-channel = "2"
+unicode-normalization = "0.1"
+ksni = { version = "0.3", default-features = false, features = ["blocking", "async-io"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
