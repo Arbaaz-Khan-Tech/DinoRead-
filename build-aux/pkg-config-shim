@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Minimal pkg-config stand-in, used by build.sh only when the GTK 4 development
+# packages (libgtk-4-dev, pkg-config) are NOT installed.
+#
+# The Rust GTK bindings only need to know which libraries to link; they don't
+# use C headers. Every GTK 4 desktop already ships the runtime libraries
+# (libgtk-4.so.1, ...), so we link against those through a private folder of
+# unversioned symlinks. The resulting binary is identical to a normal build.
+#
+# Preferred way instead of this shim:  sudo apt install libgtk-4-dev pkg-config
+set -u
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SHIM_LIBDIR="${DINOREADS_SHIM_LIBDIR:-$HERE/../target/shim-lib}"
+
+SYSLIB=""
+for d in "/usr/lib/$(uname -m)-linux-gnu" /usr/lib64 /usr/lib /lib64; do
+  if ls "$d"/libgtk-4.so.* >/dev/null 2>&1; then SYSLIB="$d"; break; fi
+done
+
+# module name -> "linker name:fallback version"
+lookup() {
+  case "$1" in
+    gtk4|gtk4-x11|gtk4-wayland|gtk4-unix-print|gdk-4.0) echo "gtk-4:4.6.0" ;;
+    glib-2.0)            echo "glib-2.0:2.72.0" ;;
+    gobject-2.0)         echo "gobject-2.0:2.72.0" ;;
+    gio-2.0|gio-unix-2.0) echo "gio-2.0:2.72.0" ;;
+    gmodule-2.0|gmodule-no-export-2.0) echo "gmodule-2.0:2.72.0" ;;
+    pango)               echo "pango-1.0:1.50.0" ;;
+    pangocairo)          echo "pangocairo-1.0:1.50.0" ;;
+    cairo|cairo-png|cairo-pdf|cairo-ps|cairo-svg|cairo-xlib|cairo-xcb) echo "cairo:1.16.0" ;;
+    cairo-gobject)       echo "cairo-gobject:1.16.0" ;;
+    gdk-pixbuf-2.0)      echo "gdk_pixbuf-2.0:2.42.0" ;;
+    graphene-gobject-1.0|graphene-1.0) echo "graphene-1.0:1.10.0" ;;
+    harfbuzz|harfbuzz-gobject) echo "harfbuzz:4.0.0" ;;
+    x11)                 echo "X11:1.7.0" ;;
+    *) return 1 ;;
+  esac
+}
+
+# Version from the real file name, e.g. libgtk-4.so.1.1400.5 -> 4.14.5
+version_of() {
+  local lib="$1" fallback="$2" real tail minor micro major
+  real="$(readlink -f "$SYSLIB/lib$lib.so."* 2>/dev/null | head -n1)"
+  major="${fallback%%.*}"
+  tail="${real##*.so.}"                       # 1.1400.5
+  if [[ "$tail" =~ ^[0-9]+\.([0-9]+)\.([0-9]+)$ ]]; then
+    minor="${BASH_REMATCH[1]}"; micro="${BASH_REMATCH[2]}"
+    if (( minor >= 100 && minor < 100000 )); then
+      echo "$major.$(( (minor % 10000) / 100 )).$micro"; return
+    fi
+  fi
+  echo "$fallback"
+}
+
+mode=libs
+modules=()
+for a in "$@"; do
+  case "$a" in
+    --modversion) mode=version ;;
+    --exists|--atleast-version*|--atleast-pkgconfig-version*) mode=exists ;;
+    --variable=*) mode=variable ;;
+    --version) echo "0.29.2"; exit 0 ;;
+    --*) ;;                                  # --libs --cflags --print-errors --static ...
+    *) set -- $a; [[ -n "${1:-}" && "$1" != [\<\>=]* ]] && modules+=("$1") ;;
+  esac
+done
+
+[[ -z "$SYSLIB" ]] && { echo "pkg-config-shim: GTK 4 runtime (libgtk-4.so.1) not found" >&2; exit 1; }
+mkdir -p "$SHIM_LIBDIR"
+
+out=""
+seen=" "
+for m in "${modules[@]}"; do
+  [[ "$seen" == *" $m "* ]] && continue; seen+="$m "
+  entry="$(lookup "$m")" || { echo "Package $m was not found (pkg-config-shim)" >&2; exit 1; }
+  lib="${entry%%:*}"; fb="${entry#*:}"
+  real="$(ls "$SYSLIB/lib$lib.so."* 2>/dev/null | head -n1)"
+  [[ -z "$real" ]] && { echo "Package $m was not found: no lib$lib.so.* in $SYSLIB" >&2; exit 1; }
+  ln -sf "$real" "$SHIM_LIBDIR/lib$lib.so"
+  case "$mode" in
+    version) version_of "$lib" "$fb"; exit 0 ;;
+    exists|variable) ;;
+    libs) out+=" -l$lib" ;;
+  esac
+done
+
+[[ "$mode" == libs ]] && echo "-L$SHIM_LIBDIR$out"
+exit 0

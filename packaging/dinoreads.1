@@ -1,0 +1,85 @@
+.TH DINOREADS 1 "December 2026" "DinoReads 0.1.0" "User Commands"
+.SH NAME
+dinoreads \- translate any window side by side (selection, OCR, split screen)
+.SH SYNOPSIS
+.B dinoreads
+[\fIOPTION\fR] [\fIFILE\fR...]
+.SH DESCRIPTION
+DinoReads reads text in another language anywhere on the desktop and shows the
+translation next to it. It runs as a single instance: every invocation below is
+forwarded to the running copy, so keyboard shortcuts respond instantly.
+.PP
+Without options it opens the side-by-side reader (and any FILE given: PDF, DOCX,
+ODT, HTML, TXT, MD, SRT, VTT or an image).
+.SH OPTIONS
+.TP
+.BR \-s ", " \-\-selection
+Translate the selected text (or the clipboard) in a popup next to the mouse.
+.TP
+.BR \-o ", " \-\-ocr
+Pick a screen area, read it with OCR and translate it side by side.
+.TP
+.BR \-w ", " \-\-cursor
+Translate the line of text under the mouse pointer.
+.TP
+.B \-\-split
+Split screen: choose a screen and where the translation goes; the panel follows the screen live.
+.TP
+.B \-\-split\-stop
+Stop split screen.
+.TP
+.BR \-c ", " \-\-clipboard
+Translate the clipboard in the reader.
+.TP
+.BR \-r ", " \-\-reader
+Show the reader.
+.TP
+.BR \-l ", " \-\-library
+Show highlights, vocabulary and history.
+.TP
+.BR \-p ", " \-\-prefs
+Show the preferences.
+.TP
+.BR \-\-watch [=on|off]
+Translate any selected text automatically in a quiet popup.
+.TP
+.BR \-b ", " \-\-background
+Start in the tray without opening a window.
+.TP
+.BR \-q ", " \-\-quit
+Stop the running instance.
+.SS Command line only (no window)
+.TP
+\fB\-t\fR \fITEXT\fR [\fB\-\-to\fR \fILANG\fR] [\fB\-\-from\fR \fILANG\fR] [\fB\-\-engine\fR google|mymemory|libre]
+Translate TEXT and print the result. Use \fB\-t \-\fR to read standard input.
+.TP
+\fB\-\-ocr\-file\fR \fIIMAGE\fR [\fB\-\-to\fR \fILANG\fR]
+OCR an image and print its paragraphs (and their translation with \fB\-\-to\fR).
+.TP
+.BR \-\-setup\-shortcuts ", " \-\-remove\-shortcuts
+Add or remove the GNOME keyboard shortcuts Super+Alt+T, O, W, R and P.
+.TP
+.BR \-\-autostart =on|off
+Start in the tray at login.
+.TP
+.B \-\-langs
+List language codes.
+.SH FILES
+.TP
+.I ~/.config/dinoreads/settings.json
+Settings.
+.TP
+.I ~/.local/share/dinoreads/
+Highlights, vocabulary, history and extra OCR languages (tessdata).
+.TP
+.I ~/.cache/dinoreads/
+Translation cache and crash log.
+.SH EXAMPLES
+.nf
+dinoreads \-t "Bonjour le monde" \-\-to en
+echo "Hallo Welt" | dinoreads \-t \- \-\-to es
+dinoreads book.pdf
+.fi
+.SH NOTES
+Text you translate is sent to the selected engine (Google, MyMemory or your own
+LibreTranslate server). OCR runs locally with tesseract.
